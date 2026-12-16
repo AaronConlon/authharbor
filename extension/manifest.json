@@ -1,0 +1,9 @@
+{
+  "manifest_version": 3,
+  "name": "AuthHarbor",
+  "version": "1.0.0",
+  "description": "Save and switch authentication snapshots for the current site.",
+  "permissions": ["storage", "cookies", "scripting", "tabs"],
+  "host_permissions": ["http://*/*", "https://*/*"],
+  "action": { "default_title": "AuthHarbor", "default_popup": "popup.html" }
+}

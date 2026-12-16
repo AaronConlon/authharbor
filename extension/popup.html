@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AuthHarbor</title>
+  <link rel="stylesheet" href="popup.css">
+  <script src="popup.js" defer></script>
+</head>
+<body>
+  <header><div><h1>AuthHarbor</h1><p>切换当前站点的登录状态</p></div><span class="badge">LOCAL</span></header>
+  <main>
+    <section class="site"><span>当前站点</span><strong id="origin">正在读取…</strong></section>
+    <form id="save-form"><label for="name">保存当前状态</label><div class="input-row"><input id="name" maxlength="80" placeholder="例如：管理员、测试账号" required><button type="submit" class="primary">保存</button></div></form>
+    <div class="list-heading"><h2>账号记录</h2><span id="count"></span></div>
+    <div id="records" class="records"></div>
+    <p id="status" role="status" aria-live="polite"></p>
+  </main>
+  <footer>记录仅保存在此浏览器的扩展存储中</footer>
+</body>
+</html>
