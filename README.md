@@ -1,30 +1,38 @@
 # AuthHarbor
 
-官网：https://authharbor.i5lin.top
+[English](README.md) | [简体中文](README.zh-CN.md)
 
-无需构建的 Chrome Manifest V3 扩展，用于保存和切换当前站点的登录快照。
+Save and switch browser authentication snapshots for the current site. AuthHarbor is a Chrome extension built for developers who work with multiple roles and test accounts.
 
-## 安装
+[Website](https://authharbor.i5lin.top) · [Download](https://github.com/AaronConlon/authharbor/releases/latest) · [Privacy policy](https://authharbor.i5lin.top/privacy.html)
 
-1. 在 Chrome 打开 `chrome://extensions`，启用「开发者模式」。
-2. 选择「加载已解压的扩展程序」，选择本仓库的 `extension` 目录。
-3. 打开要使用的 HTTP(S) 页面，点击扩展图标。
+## Install
 
-## 使用
+1. Download the extension ZIP from [Releases](https://github.com/AaronConlon/authharbor/releases/latest) and extract it, or clone this repository.
+2. Open `chrome://extensions` and enable Developer mode.
+3. Select **Load unpacked** and choose the extracted folder (or this repository's `extension` folder).
+4. Open an HTTP or HTTPS page and select the AuthHarbor extension.
 
-登录目标账号后，输入名称并点击「保存」。同一 origin 可以保存多份记录；点击「切换」会替换当前页面的 localStorage、sessionStorage 和可见的相关 Cookie，然后刷新页面。支持重命名和删除记录。要更新一份快照，可删除旧记录后重新保存。
+## Use
 
-记录按完整 origin 区分：协议、域名或 IP、端口均须一致。例如 `http://localhost:3000` 和 `http://localhost:3001` 分开保存。Cookie 的作用域由浏览器决定，不受端口隔离，父域 Cookie 也可能影响其他子域或端口。
+Sign in to an account, name the snapshot and select **保存** (Save). Save multiple snapshots for the same origin and select **切换** (Switch) to replace the current page's storage and matching cookies, then refresh. Rename or delete snapshots in the popup. To update a snapshot, delete it and save a new one. The current popup interface is in Chinese.
 
-## 注意事项
+Snapshots are grouped by complete origin: scheme, hostname or IP, and port. For example, `http://localhost:3000` and `http://localhost:3001` have separate lists. Browser cookies do not isolate by port; parent-domain cookies may also affect other subdomains.
 
-- 快照保存在 `chrome.storage.local`，包含 Cookie 和 token 等敏感凭据；请保护浏览器配置文件，不要在不可信设备使用。
-- 只保存当前顶层页面的 localStorage、sessionStorage，以及当前 URL 匹配的 Cookie（含 HttpOnly）；不包含其他路径专属 Cookie、其他 frame 的存储、IndexedDB、Cache Storage 或服务端状态。
-- sessionStorage 仅作用于当前标签页；服务端会话过期或账号退出后，旧快照不一定仍然有效。
-- 切换涉及多项浏览器操作，失败时会尝试恢复原状态，但无法保证在所有情况下回滚成功。
+## Privacy and limitations
 
-## 官网开发与部署
+- Snapshots are stored in `chrome.storage.local` in the current browser profile and can contain authentication tokens and HttpOnly cookies. Use only on a trusted device.
+- Only the top-level page's localStorage and sessionStorage and cookies matching its current URL are captured. Cookies exclusive to other paths, iframe storage, IndexedDB, Cache Storage and server-side state are not included.
+- sessionStorage is specific to the current tab. Expired or invalidated server sessions cannot necessarily be restored.
+- Switching makes multiple browser changes. If it fails, AuthHarbor attempts to roll back, but rollback cannot be guaranteed.
 
-官网位于 `website/`，通过 Cloudflare Workers 提供静态资源和反馈 API。安装 Wrangler 后，在该目录运行 `npx wrangler dev` 本地预览，运行 `npx wrangler deploy` 部署。
+## Project structure
 
-在 `website/wrangler.jsonc` 设置 Slokit 的 `SLOKIT_TRACKING_ID` 后启用统计；在 Slokit Dashboard 创建对应应用与反馈凭证，再运行 `npx wrangler secret put SLOKIT_FEEDBACK_TOKEN` 配置 Worker secret。不要把凭证写入仓库。反馈凭证未配置时，接口会返回服务不可用；统计 ID 未配置时不会加载统计脚本。
+- `extension/` — the unpacked Chrome extension and ZIP contents.
+- `website/` — the Cloudflare Worker and website.
+- `assets/` — branding source assets.
+- `store/` — Chrome Web Store listing materials.
+
+## Website deployment
+
+Run `npx wrangler dev` or `npx wrangler deploy` from `website/`. To enable Slokit analytics, set `SLOKIT_TRACKING_ID` in `website/wrangler.jsonc`. Create an app-specific feedback credential in Slokit and configure it with `npx wrangler secret put SLOKIT_FEEDBACK_TOKEN`. Never commit credentials. Analytics and feedback are unavailable until their respective settings are configured.

@@ -11,6 +11,7 @@
   <header><div><h1>AuthHarbor</h1><p>切换当前站点的登录状态</p></div><span class="badge">LOCAL</span></header>
   <main>
     <section class="site"><span>当前站点</span><strong id="origin">正在读取…</strong></section>
+    <p class="disclosure">保存时会读取当前站点的 localStorage、sessionStorage 和相关 Cookie（包括登录凭据），并存入本机扩展存储。请仅在信任的设备使用。</p>
     <form id="save-form"><label for="name">保存当前状态</label><div class="input-row"><input id="name" maxlength="80" placeholder="例如：管理员、测试账号" required><button type="submit" class="primary">保存</button></div></form>
     <div class="list-heading"><h2>账号记录</h2><span id="count"></span></div>
     <div id="records" class="records"></div>
