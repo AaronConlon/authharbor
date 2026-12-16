@@ -1,5 +1,7 @@
 # AuthHarbor
 
+官网：https://authharbor.i5lin.top
+
 无需构建的 Chrome Manifest V3 扩展，用于保存和切换当前站点的登录快照。
 
 ## 安装

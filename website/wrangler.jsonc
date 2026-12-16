@@ -1,8 +1,10 @@
 {
   "$schema": "https://raw.githubusercontent.com/cloudflare/workers-sdk/main/packages/wrangler/config-schema.json",
   "name": "authharbor",
+  "workers_dev": true,
   "main": "src/index.js",
   "compatibility_date": "2026-12-01",
+  "routes": [{ "pattern": "authharbor.i5lin.top", "custom_domain": true }],
   "assets": { "directory": "./public", "binding": "ASSETS" },
   "vars": { "SLOKIT_TRACKING_ID": "", "BRAND": "AuthHarbor", "REPOSITORY_URL": "https://github.com/AaronConlon/authharbor" }
 }
