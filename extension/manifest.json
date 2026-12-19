@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "AuthHarbor",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Save and switch authentication snapshots for the current site.",
   "permissions": [
     "storage",

@@ -18,15 +18,43 @@ function pageStorage(action, data) {
   }
 }
 
-function message(text, success = false) {
-  $('#status').textContent = text;
-  $('#status').className = success ? 'success' : '';
+let language = 'en';
+const t = id => translations[language][id];
+class PopupError extends Error {}
+
+function message(id, success = false) {
+  const status = $('#status');
+  status.dataset.text = id;
+  status.textContent = t(id) || '';
+  status.classList.toggle('success', success);
 }
-async function saveRecords() { await chrome.storage.local.set({ [key]: records }); }
+
+// Update labels in place so language changes preserve edits, focus and confirmations.
+function localize() {
+  document.documentElement.lang = language;
+  for (const button of document.querySelectorAll('.languages button')) {
+    button.setAttribute('aria-pressed', button.value === language);
+  }
+  for (const element of document.querySelectorAll('[data-text]')) {
+    element.textContent = t(element.dataset.text) || '';
+  }
+  for (const element of document.querySelectorAll('[data-label]')) {
+    const label = t(element.dataset.label);
+    element.setAttribute('aria-label', label);
+    if (element.matches('input')) element.placeholder = label;
+    if (element.matches('button')) element.title = label;
+  }
+}
+
+async function saveRecords(next) {
+  await chrome.storage.local.set({ [key]: next });
+  records = next;
+  render();
+}
 async function execute(action, data) {
   // Refuse to apply a snapshot if the tab navigated since the popup was opened.
   const current = await chrome.tabs.get(tab.id);
-  if (!current.url || new URL(current.url).origin !== origin) throw new Error('页面地址已改变，请重新打开插件。');
+  if (!current.url || new URL(current.url).origin !== origin) throw new PopupError('changed');
   const result = await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: pageStorage, args: [action, data ?? null] });
   return result[0].result;
 }
@@ -58,32 +86,7 @@ async function setCookie(cookie) {
   const result = await chrome.cookies.set(details);
   if (!result) throw new Error(`无法恢复 Cookie：${cookie.name}`);
 }
-function render() {
-  const list = $('#records');
-  list.replaceChildren();
-  const visible = records.filter(r => r.origin === origin);
-  $('#count').textContent = `${visible.length} 条`;
-  if (!visible.length) { const empty = document.createElement('div'); empty.className = 'empty'; empty.textContent = '还没有保存的账号记录'; list.append(empty); return; }
-  for (const record of visible) {
-    const row = document.createElement('div'); row.className = 'record';
-    const info = document.createElement('div'); info.className = 'info';
-    const name = document.createElement('div'); name.className = 'record-name'; name.textContent = record.name;
-    const time = document.createElement('div'); time.className = 'record-time'; time.textContent = new Date(record.updatedAt).toLocaleString();
-    info.append(name, time);
-    const actions = document.createElement('div'); actions.className = 'actions';
-    for (const [label, cls, handler] of [['切换', 'switch', () => activate(record)], ['重命名', '', () => rename(record)], ['删除', 'delete', () => remove(record)]]) {
-      const button = document.createElement('button'); button.textContent = label; button.className = cls; button.addEventListener('click', handler); actions.append(button);
-    }
-    row.append(info, actions); list.append(row);
-  }
-}
-async function busy(fn) {
-  document.querySelectorAll('button').forEach(b => b.disabled = true); message('');
-  try { await fn(); } catch (error) { message(error.message || String(error)); }
-  finally { document.querySelectorAll('button').forEach(b => b.disabled = false); }
-}
 async function activate(record) {
-  if (!confirm(`切换到「${record.name}」？当前站点的存储和相关 Cookie 将被替换。`)) return;
   await busy(async () => {
     // Verify access and capture rollback data before changing anything.
     const previousStorage = await execute('read');
@@ -92,48 +95,157 @@ async function activate(record) {
       for (const cookie of previousCookies) await removeCookie(cookie);
       for (const cookie of record.cookies) await setCookie(cookie);
       await execute('write', record.storage);
-    } catch (error) {
+    } catch {
       try {
         for (const cookie of await getCookies()) await removeCookie(cookie);
         for (const cookie of previousCookies) await setCookie(cookie);
         await execute('write', previousStorage);
-      } catch (rollbackError) { throw new Error(`切换失败：${error.message}。恢复原状态也失败：${rollbackError.message}`); }
-      throw new Error(`切换失败，已尝试恢复原状态：${error.message}`);
+      } catch { throw new PopupError('rollback'); }
+      throw new PopupError('restored');
     }
     await chrome.tabs.reload(tab.id);
-    message('切换成功，页面正在刷新。', true);
+    message('switched', true);
   });
 }
-async function rename(record) {
-  const value = prompt('修改记录名称', record.name);
-  if (value === null) return;
-  const name = value.trim();
-  if (!name) { message('名称不能为空。'); return; }
-  await busy(async () => { record.name = name.slice(0, 80); record.updatedAt = Date.now(); await saveRecords(); render(); });
+
+let pendingForm;
+function createRow(record) {
+  const row = $('#record').content.firstElementChild.cloneNode(true);
+  const summary = row.querySelector('.summary');
+  const name = row.querySelector('strong');
+  name.textContent = name.title = record.name;
+
+  const form = row.querySelector('form');
+  const input = form.querySelector('input');
+  const hint = form.querySelector('span');
+  const submit = form.querySelector('[type=submit]');
+  let action;
+  function close() {
+    form.hidden = true;
+    summary.hidden = false;
+    pendingForm = null;
+    message('');
+    row.querySelector('.' + action).focus({ preventScroll: true });
+  }
+  for (const kind of ['switch', 'rename', 'delete']) {
+    row.querySelector('.' + kind).onclick = () => {
+      pendingForm?.reset();
+      message('');
+      pendingForm = form;
+      action = kind;
+      const editing = kind === 'rename';
+      summary.hidden = editing;
+      form.hidden = false;
+      input.hidden = !editing;
+      input.value = record.name;
+      hint.hidden = editing;
+      hint.dataset.text = kind === 'delete' ? 'remove' : 'replace';
+      submit.dataset.text = editing ? 'save' : kind;
+      submit.className = kind === 'delete' ? 'danger' : 'primary';
+      localize();
+      if (editing) { input.focus(); input.select(); }
+      else form.querySelector('[type=button]').focus();
+    };
+  }
+  form.onreset = close;
+  form.querySelector('[type=button]').onclick = close;
+  form.onsubmit = event => {
+    event.preventDefault();
+    if (action === 'switch') return activate(record);
+    if (action === 'delete') return busy(() => saveRecords(records.filter(r => r !== record)));
+    const value = input.value.trim();
+    if (!value) { message('required'); input.focus(); return; }
+    busy(() => saveRecords(records.map(r => r === record
+      ? { ...r, name: value, updatedAt: Date.now() } : r)));
+  };
+  return row;
 }
-async function remove(record) {
-  if (!confirm(`删除「${record.name}」？`)) return;
-  await busy(async () => { records = records.filter(r => r.id !== record.id); await saveRecords(); render(); });
+
+function render() {
+  pendingForm = null;
+  const list = $('#records');
+  const visible = records.filter(r => r.origin === origin);
+  list.replaceChildren(...visible.map(createRow));
+  if (!visible.length) {
+    const empty = document.createElement('div');
+    empty.className = 'empty';
+    empty.dataset.text = 'empty';
+    list.append(empty);
+  }
+  localize();
 }
-$('#save-form').addEventListener('submit', event => {
+
+async function busy(fn) {
+  const main = $('main');
+  if (main.inert) return;
+  main.inert = true;
+  message('');
+  try { await fn(); }
+  catch (error) { message(error instanceof PopupError ? error.message : 'failed'); }
+  finally { main.inert = false; }
+}
+
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && !$('#languages').matches(':popover-open') && pendingForm && !event.isComposing && !$('main').inert) {
+    event.preventDefault();
+    pendingForm.reset();
+  }
+});
+
+$('#save-form').onsubmit = event => {
   event.preventDefault();
+  const name = $('#name').value.trim();
+  if (!name) { message('required'); $('#name').focus(); return; }
   busy(async () => {
-    const name = $('#name').value.trim();
-    if (!name) throw new Error('请输入记录名称。');
     const storage = await execute('read');
     const cookies = await getCookies();
-    records.unshift({ id: crypto.randomUUID(), origin, name, storage, cookies, updatedAt: Date.now() });
-    await saveRecords(); $('#name').value = ''; render(); message('当前状态已保存。', true);
+    await saveRecords([{ id: crypto.randomUUID(), origin, name, storage, cookies, updatedAt: Date.now() }, ...records]);
+    $('#name').value = '';
+    $('#records').scrollTop = 0;
   });
-});
+};
+
+function showFavicon(host) {
+  // Keep local development hosts and IP literals out of third-party requests.
+  if (!host.includes('.') || host.includes(':') || /^\d+(\.\d+){3}$/.test(host)
+      || /\.(localhost|local|internal|lan|test|invalid|example|home\.arpa)\.?$/.test(host)) return;
+  const icon = $('#favicon');
+  icon.alt = host + ' favicon';
+  icon.onload = () => {
+    icon.classList.add('loaded');
+    $('.site svg').setAttribute('hidden', '');
+  };
+  icon.src = 'https://a.favicon.im/' + encodeURIComponent(host);
+}
+
 async function init() {
+  const browserLanguage = navigator.language.split('-')[0];
+  language = browserLanguage === 'zh' ? 'zh-CN' : browserLanguage === 'ja' ? 'ja' : 'en';
   try {
+    const stored = await chrome.storage.local.get([key, 'language']);
+    if (Object.hasOwn(translations, stored.language)) language = stored.language;
+    records = stored[key] || [];
     [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-    if (!tab?.url || !/^https?:/.test(tab.url)) throw new Error('请在 HTTP 或 HTTPS 页面打开插件。');
-    origin = new URL(tab.url).origin;
+    if (!tab?.url || !/^https?:/.test(tab.url)) throw new PopupError('unsupported');
+    const url = new URL(tab.url);
+    origin = url.origin;
+    showFavicon(url.hostname);
     $('#origin').textContent = origin;
-    records = (await chrome.storage.local.get(key))[key] || [];
     render();
-  } catch (error) { $('#origin').textContent = '不可用'; $('#save-form button').disabled = true; message(error.message); }
+    $('main').hidden = false;
+  } catch (error) {
+    message(error instanceof PopupError ? error.message : 'failed');
+    localize();
+  }
+  for (const button of document.querySelectorAll('.languages button')) {
+    button.onclick = async () => {
+      $('#languages').hidePopover();
+      $('.language-toggle').focus();
+      language = button.value;
+      localize();
+      try { await chrome.storage.local.set({ language }); }
+      catch { message('preference'); }
+    };
+  }
 }
 init();

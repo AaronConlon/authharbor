@@ -1,22 +1,62 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>AuthHarbor</title>
   <link rel="stylesheet" href="popup.css">
+  <script src="languages.js" defer></script>
   <script src="popup.js" defer></script>
 </head>
 <body>
-  <header><div><h1>AuthHarbor</h1><p>切换当前站点的登录状态</p></div><span class="badge">LOCAL</span></header>
-  <main>
-    <section class="site"><span>当前站点</span><strong id="origin">正在读取…</strong></section>
-    <p class="disclosure">保存时会读取当前站点的 localStorage、sessionStorage 和相关 Cookie（包括登录凭据），并存入本机扩展存储。请仅在信任的设备使用。</p>
-    <form id="save-form"><label for="name">保存当前状态</label><div class="input-row"><input id="name" maxlength="80" placeholder="例如：管理员、测试账号" required><button type="submit" class="primary">保存</button></div></form>
-    <div class="list-heading"><h2>账号记录</h2><span id="count"></span></div>
-    <div id="records" class="records"></div>
-    <p id="status" role="status" aria-live="polite"></p>
+  <header>
+    <img src="icons/icon-48.png" width="24" height="24" alt="">
+    <h1>AuthHarbor</h1>
+    <button class="language-toggle" data-label="language" popovertarget="languages">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h13M8 2v3m4 0C11 11 7 15 2 17m3-9c1 3 3 5 6 7m1 7 5-13 5 13m-8-5h6"/></svg>
+    </button>
+    <div id="languages" class="languages" popover role="group" data-label="language">
+      <button lang="zh-CN" value="zh-CN">中文</button>
+      <button lang="ja" value="ja">日本語</button>
+      <button lang="en" value="en">English</button>
+    </div>
+  </header>
+  <main hidden>
+    <div class="site">
+      <img id="favicon" width="16" height="16" alt="" loading="lazy" referrerpolicy="no-referrer">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4" ry="10"/><path d="M2 12h20"/></svg>
+      <strong id="origin"></strong>
+    </div>
+    <form id="save-form">
+      <input id="name" maxlength="80" autocomplete="off" data-label="name">
+      <button class="primary" data-label="save">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h12l5 5v13H3V3zM8 3v6h7V3M7 21v-8h10v8"/></svg>
+      </button>
+    </form>
+    <div id="records"></div>
   </main>
-  <footer>记录仅保存在此浏览器的扩展存储中</footer>
+  <p id="status" role="status" aria-live="polite"></p>
+  <template id="record">
+    <div class="record">
+      <div class="summary">
+        <div class="info"><strong></strong></div>
+        <button class="switch" data-label="switch">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h17l-4-4m5 14H4l4 4M20 7l-4 4M4 17l4-4"/></svg>
+        </button>
+        <button class="rename" data-label="rename">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16 16 4l4 4L8 20H4zM13 7l4 4"/></svg>
+        </button>
+        <button class="delete" data-label="delete">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></svg>
+        </button>
+      </div>
+      <form hidden>
+        <input maxlength="80" autocomplete="off" data-label="name">
+        <span></span>
+        <button type="button" data-text="cancel"></button>
+        <button type="submit"></button>
+      </form>
+    </div>
+  </template>
 </body>
 </html>
