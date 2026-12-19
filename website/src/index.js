@@ -1,9 +1,32 @@
+import { page } from './pages.js';
+
+// Explicit routes win. Only unlocalized entry points consult visitor preferences.
+function preferredLanguage(request) {
+  const saved = request.headers.get('Cookie')?.match(/(?:^|; *)language=(zh|ja|en)(?:;|$)/);
+  if (saved) return saved[1];
+  const languages = (request.headers.get('Accept-Language') || '').toLowerCase().split(',')
+    .map(part => part.trim().split(';q='))
+    .filter(([tag, q = '1']) => /^(zh|ja|en)(-|$)/.test(tag) && Number(q) > 0)
+    .sort(([,a = 1], [,b = 1]) => b - a);
+  return languages[0]?.[0].slice(0,2) || 'en';
+}
+
 const MAX_BYTES = 16384;
 const json = (body, status = 200) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
 
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (['/', '/privacy', '/privacy.html', '/index.html'].includes(url.pathname)) {
+      url.pathname = '/' + preferredLanguage(request) + (url.pathname.startsWith('/privacy') ? '/privacy' : '');
+      return new Response(null, {status: 302, headers: {Location: url.href, 'Cache-Control': 'private, no-store'}});
+    }
+    const route = url.pathname.match(/^\/(zh|ja|en)(\/privacy)?\/?$/);
+    if (route) {
+      return new Response(request.method === 'HEAD' ? null : page(route[1], !!route[2]), {
+        headers: {'Content-Type': 'text/html; charset=utf-8', 'Content-Language': route[1]}
+      });
+    }
     if (url.pathname === '/api/config') return json({ trackingId: env.SLOKIT_TRACKING_ID || '', brand: env.BRAND || '', repository: env.REPOSITORY_URL || '' });
     if (url.pathname !== '/api/feedback') return env.ASSETS.fetch(request);
     if (request.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
