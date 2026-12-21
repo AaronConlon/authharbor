@@ -2,11 +2,20 @@ import { copy } from './copy.js';
 import { policy } from './privacy.js';
 
 const base = 'https://authharbor.i5lin.top';
-const store = 'https://chromewebstore.google.com/detail/cjhchihjjcomclggjmhejonglcealldh';
+const store = 'https://chromewebstore.google.com/detail/authharbor/cjhchihjjcomclggjmhejonglcealldh?authuser=0&amp;hl=zh-CN';
 const repo = 'https://github.com/AaronConlon/authharbor';
 const install = t => `<a class="button dark" href="${store}">${t.install} ↗</a>`;
 
-function home(t, code) {
+const follow = t => `<a class="follow" href="https://x.com/intent/follow?screen_name=aaronconlondev"
+  target="_blank" rel="noopener noreferrer" aria-label="${t.follow} · @aaronconlondev · X" title="@aaronconlondev">
+  <img src="https://upa.i5lin.top/author-avatar.jpg" alt="" width="26" height="26" referrerpolicy="no-referrer">
+  <span>${t.follow}</span>
+  <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="currentColor">
+    <path d="M18.9 2H22l-7.1 8.2L23.3 22h-6.6l-5.2-6.9L5.4 22H2.2l7.8-8.9L1.9 2h6.8l4.7 6.2zm-1.1 18h1.8L7.7 3.9H5.8z"/>
+  </svg>
+</a>`;
+
+function home(t) {
   return `<main>
     <section class="hero wrap">
       <div class="hero-copy">
@@ -38,8 +47,7 @@ function home(t, code) {
         <p id="feedback-status" role="status"></p>
       </form>
     </section>
-  </main>
-  <footer class="wrap"><a href="/${code}">AuthHarbor</a><a href="/${code}/privacy">${t.privacy}</a><a data-repo href="${repo}">GitHub ↗</a></footer>`;
+  </main>`;
 }
 
 export function page(code, privacy) {
@@ -70,10 +78,18 @@ ${locales.map(([key, item]) => `<link rel="alternate" hreflang="${item.lang}" hr
 <header class="nav wrap">
   <a class="brand" href="/${code}"><img class="logo" src="/logo.png" alt="" width="33" height="33">AuthHarbor</a>
   <nav>${privacy ? `<a href="/${code}">← ${t.home}</a>` : `<a href="#how">${t.how}</a><a href="#feedback">${t.feedback}</a><a data-repo href="${repo}">GitHub ↗</a>`}
+  ${follow(t)}
   <details><summary aria-label="${t.language}">${t.label} ▾</summary>
     <div>${locales.map(([key,item]) => `<a lang="${item.lang}" href="/${key}${suffix}" ${key===code?'aria-current="page"':''}>${item.label}</a>`).join('')}</div>
   </details></nav>
 </header>
-${privacy ? `<main class="policy wrap"><h1>${t.privacy}</h1>${policy[code]}</main>` : home(t,code)}
+${privacy ? `<main class="policy wrap"><h1>${t.privacy}</h1>${policy[code]}</main>` : home(t)}
+<footer class="wrap">
+  <a href="/${code}">AuthHarbor</a>
+  <a href="/${code}/privacy">${t.privacy}</a>
+  <a data-repo href="${repo}">GitHub ↗</a>
+  <a href="${store}">${t.install} ↗</a>
+  ${follow(t)}
+</footer>
 </body></html>`;
 }

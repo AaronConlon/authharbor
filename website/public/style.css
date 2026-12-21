@@ -51,8 +51,7 @@ footer>span{font-size:11px;color:#a1a79b}
 footer>span:last-child{font-size:10px;letter-spacing:1px}
 @media(max-width:750px){.wrap{padding-left:22px;padding-right:22px}
 .nav{height:72px}
-.nav nav{gap:15px}
-.nav nav>a:first-child{display:none}
+.nav nav{gap:8px}
 .hero{grid-template-columns:1fr;padding-top:55px;gap:0}
 .visual{height:410px}
 .orbit-one{width:340px;height:340px}
@@ -83,7 +82,7 @@ footer>span:last-child{display:none}
 .visual{min-width:0}
 .orbit{max-width:100%;height:auto;aspect-ratio:1}
 @media(max-width:750px){
-  .nav nav>a{display:none}
+  .nav nav>a:not(.follow){display:none}
   .visual{height:auto;padding:52px 0}
   .hero{padding-block:30px 16px}
   .hero-copy h1{font-size:clamp(28px,9vw,42px);letter-spacing:-1px}
@@ -91,4 +90,21 @@ footer>span:last-child{display:none}
   h2{font-size:28px}
   .buttons a{padding:13px}
   footer{font-size:13px}
+}
+
+.follow{display:inline-flex;align-items:center;gap:8px;padding:5px 11px 5px 5px;
+  border:1px solid var(--line);border-radius:24px;background:#fff;font-size:13px;font-weight:600;white-space:nowrap}
+.follow img{border-radius:50%;object-fit:cover}
+.follow:hover,.follow:focus-visible{background:#e4f1dc;border-color:#96b58a;text-decoration:none}
+footer{flex-wrap:wrap;padding-block:22px;font-size:14px}
+@media(max-width:950px){
+  .nav nav{gap:14px}
+  .nav .follow span{display:none}
+}
+@media(max-width:500px){
+  .nav{padding-inline:14px}
+  .nav nav{gap:7px}
+  .nav summary{padding:9px 7px}
+  .nav .follow{gap:5px;padding-right:8px}
+  footer{justify-content:flex-start;gap:18px 24px}
 }

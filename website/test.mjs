@@ -16,6 +16,13 @@ for (const code of ['zh','en','ja']) {
       assert.equal(result.headers.get('Content-Language'), code);
       const html = await result.text();
       assert.ok(!html.includes('undefined'));
+      for (const tag of ['header', 'footer']) {
+        const section = html.split('<' + tag)[1].split('</' + tag + '>')[0];
+        assert.ok(section.includes('https://x.com/intent/follow?screen_name=aaronconlondev'));
+        assert.ok(section.includes('https://upa.i5lin.top/author-avatar.jpg'));
+      }
+      const store = 'https://chromewebstore.google.com/detail/authharbor/cjhchihjjcomclggjmhejonglcealldh?authuser=0&amp;hl=zh-CN';
+      assert.equal(html.split(store).length - 1, suffix ? 1 : 3);
       for (const language of ['zh','en','ja']) assert.ok(html.includes('href="/' + language + suffix + '"'));
       assert.ok(html.includes(suffix ? 'a.favicon.im' : 'id="feedback-form"'));
     });
